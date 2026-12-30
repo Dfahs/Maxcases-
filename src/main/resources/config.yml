@@ -1,0 +1,82 @@
+prizes:
+  hero:
+    name: <green>HERO
+    weight: 22.0
+    command: lp user %player% parent add hero
+  titan_30d:
+    name: <aqua>TITAN <gray>(30d)
+    weight: 18.0
+    command: lp user %player% parent addtemp titan 30d
+  titan:
+    name: <aqua>TITAN
+    weight: 12.0
+    command: lp user %player% parent add titan
+  avenger_30d:
+    name: <gold>AVENGER <gray>(30d)
+    weight: 11.0
+    command: lp user %player% parent addtemp avenger 30d
+  avenger:
+    name: <gold>AVENGER
+    weight: 8.0
+    command: lp user %player% parent add avenger
+  overlord_30d:
+    name: <dark_red>OVERLORD <gray>(30d)
+    weight: 7.0
+    command: lp user %player% parent addtemp overlord 30d
+  overlord:
+    name: <dark_red>OVERLORD
+    weight: 5.0
+    command: lp user %player% parent add overlord
+  magister_30d:
+    name: <light_purple>MAGISTER <gray>(30d)
+    weight: 4.5
+    command: lp user %player% parent addtemp magister 30d
+  magister:
+    name: <light_purple>MAGISTER
+    weight: 3.5
+    command: lp user %player% parent add magister
+  imperator_30d:
+    name: <red>IMPERATOR <gray>(30d)
+    weight: 2.5
+    command: lp user %player% parent addtemp imperator 30d
+  imperator:
+    name: <red>IMPERATOR
+    weight: 1.8
+    command: lp user %player% parent add imperator
+  dragon_30d:
+    name: <dark_purple>DRAGON <gray>(30d)
+    weight: 1.5
+    command: lp user %player% parent addtemp dragon 30d
+  dragon:
+    name: <dark_purple>DRAGON
+    weight: 1.0
+    command: lp user %player% parent add dragon
+  helper_30d:
+    name: <yellow>HELPER <gray>(30d)
+    weight: 0.8
+    command: lp user %player% parent addtemp helper 30d
+  helper:
+    name: <yellow>HELPER
+    weight: 0.5
+    command: lp user %player% parent add helper
+  god_30d:
+    name: <blue>GOD <gray>(30d)
+    weight: 0.4
+    command: lp user %player% parent addtemp god 30d
+  god:
+    name: <blue>GOD
+    weight: 0.2
+    command: lp user %player% parent add god
+  goat_30d:
+    name: <gold>GOAT <gray>(30d)
+    weight: 0.2
+    command: lp user %player% parent addtemp goat 30d
+  goat:
+    name: <gold>GOAT
+    weight: 0.1
+    command: lp user %player% parent add goat
+block:
+  world: 851ede99-26ca-44e4-bde6-dfd2bfbc7df6
+  x: -16
+  y: 71
+  z: -24
