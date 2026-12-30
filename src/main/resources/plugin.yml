@@ -1,0 +1,8 @@
+name: DonateCases
+version: 2.0
+main: ru.vanillahunt.cases.DonateCases
+api-version: '1.21'
+commands:
+  case:
+    description: Управление донат-кейсами
+    aliases: [cases, dc]
