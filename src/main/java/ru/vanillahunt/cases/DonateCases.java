@@ -184,6 +184,7 @@ public class DonateCases extends JavaPlugin implements Listener {
         }
         return list;
     }
+
     private Prize pickWinner(List<Prize> prizes) {
         double total = prizes.stream().mapToDouble(Prize::weight).sum();
         double r = Math.random() * total;
@@ -203,104 +204,100 @@ public class DonateCases extends JavaPlugin implements Listener {
         World world = Bukkit.getWorld(UUID.fromString(getConfig().getString("block.world")));
         Location center = new Location(world,
                 getConfig().getInt("block.x") + 0.5,
-                getConfig().getInt("block.y") + 3.0,
+                getConfig().getInt("block.y") + 3.2,
                 getConfig().getInt("block.z") + 0.5);
 
         Prize winner = pickWinner(prizes);
-        List<Prize> wheelItems = new ArrayList<>();
-        wheelItems.add(winner);
-        Random rnd = new Random();
-        for (int i = 1; i < 8; i++) {
-            wheelItems.add(prizes.get(rnd.nextInt(prizes.size())));
-        }
+        int winnerIndex = prizes.indexOf(winner);
+        if (winnerIndex < 0) winnerIndex = 0;
 
+        int count = prizes.size();
         List<BlockDisplay> blocks = new ArrayList<>();
         List<TextDisplay> labels = new ArrayList<>();
 
-        for (int i = 0; i < 8; i++) {
-            Prize p = wheelItems.get(i);
+        for (int i = 0; i < count; i++) {
+            Prize p = prizes.get(i);
             BlockDisplay bd = (BlockDisplay) world.spawnEntity(center, EntityType.BLOCK_DISPLAY);
             bd.setBlock(p.blockMat().createBlockData());
             bd.setTransformation(new Transformation(
-                    new Vector3f(-0.35f, -0.35f, -0.35f),
+                    new Vector3f(-0.225f, -0.225f, -0.225f),
                     new AxisAngle4f(0, 0, 1, 0),
-                    new Vector3f(0.7f, 0.7f, 0.7f),
+                    new Vector3f(0.45f, 0.45f, 0.45f),
                     new AxisAngle4f(0, 0, 1, 0)
             ));
             blocks.add(bd);
 
             TextDisplay td = (TextDisplay) world.spawnEntity(center, EntityType.TEXT_DISPLAY);
             td.text(mm.deserialize("<bold>" + p.name()));
-            td.setBillboard(Display.Billboard.CENTER);
-            td.setBackgroundColor(Color.fromARGB(160, 0, 0, 0));
-            labels.add(td);
-        }
-
-        float yaw = player.getLocation().getYaw();
-        boolean alongX = Math.abs(Math.sin(Math.toRadians(yaw))) < 0.7;
-        double radius = 1.9;
-
-        int totalTicks = 100;
-        double startAngle = -Math.PI / 2.0 - (Math.PI * 6);
-        double endAngle = -Math.PI / 2.0;
-
-        new BukkitRunnable() {
-            int tick = 0;
-            int lastStep = -1;
-
-            @Override
-            public void run() {
-                if (tick <= totalTicks) {
-                    double progress = (double) tick / totalTicks;
-                    double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
-                    double baseAngle = startAngle + (endAngle - startAngle) * eased;
-
-                    for (int i = 0; i < 8; i++) {
-                        double angle = baseAngle + (i * (Math.PI * 2.0 / 8.0));
-                        double offsetH = Math.cos(angle) * radius;
-                        double offsetY = Math.sin(angle) * radius;
-
-                        Location loc = center.clone().add(
-                                alongX ? offsetH : 0,
-                                offsetY,
-                                alongX ? 0 : offsetH
-                        );
-                        blocks.get(i).teleport(loc);
-                        labels.get(i).teleport(loc.clone().add(0, 0.65, 0));
-                    }
-
-                    int step = (int) Math.floor(eased * 24);
-                    if (step != lastStep) {
-                        lastStep = step;
-                        world.playSound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.4f);
-                        world.spawnParticle(Particle.END_ROD, center.clone().add(0, -radius, 0), 3, 0.1, 0.1, 0.1, 0.01);
-                    }
-                    tick++;
-                } else if (tick == totalTicks + 1) {
-                    world.playSound(center, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-                    Firework fw = (Firework) world.spawnEntity(center.clone().add(0, -0.5, 0), EntityType.FIREWORK_ROCKET);
-                    FireworkMeta fm = fw.getFireworkMeta();
-                    fm.addEffect(FireworkEffect.builder().withColor(Color.ORANGE, Color.YELLOW).with(FireworkEffect.Type.BALL).build());
-                    fm.setPower(0);
-                    fw.setFireworkMeta(fm);
-
-                    if (!winner.command().isEmpty()) {
-                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), winner.command().replace("%player%", player.getName()));
-                    }
-                    Bukkit.broadcast(Component.empty());
-                    Bukkit.broadcast(mm.deserialize("  <gold>▎ <white>Игрок <yellow>" + player.getName() + " <white>открыл <gold>Донат-Кейс"));
-                    Bukkit.broadcast(mm.deserialize("  <gold>▎ <white>И выиграл привилегию: <bold>" + winner.name()));
-                    Bukkit.broadcast(Component.empty());
-                    tick++;
-                } else if (tick >= totalTicks + 45) {
-                    blocks.forEach(Entity::remove);
-                    labels.forEach(Entity::remove);
-                    isSpinning = false;
-                    cancel();
-                } else {
-                    tick++;
-                }
-            }
-        }.runTaskTimer(this, 0L, 1L);
-    }
+td.setBillboard(Display.Billboard.CENTER);
+td.setBackgroundColor(Color.fromARGB(160, 0, 0, 0));
+td.setTransformation(new Transformation(
+new Vector3f(0f, 0f, 0f),
+new AxisAngle4f(0, 0, 1, 0),
+new Vector3f(0.75f, 0.75f, 0.75f),
+new AxisAngle4f(0, 0, 1, 0)
+));
+labels.add(td);
+}
+float yaw = player.getLocation().getYaw();
+boolean alongX = Math.abs(Math.sin(Math.toRadians(yaw))) < 0.7;
+double radius = 2.15;
+int totalTicks = 180;
+double stepAngle = (Math.PI * 2.0) / count;
+double endAngle = -Math.PI / 2.0 - (winnerIndex * stepAngle);
+double startAngle = endAngle - (Math.PI * 4.0);
+new BukkitRunnable() {
+int tick = 0;
+int lastStep = -1;
+@Override
+public void run() {
+if (tick <= totalTicks) {
+double progress = (double) tick / totalTicks;
+double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
+double baseAngle = startAngle + (endAngle - startAngle) * eased;
+for (int i = 0; i < count; i++) {
+double angle = baseAngle + (i * stepAngle);
+double offsetH = Math.cos(angle) * radius;
+double offsetY = Math.sin(angle) * radius;
+Location loc = center.clone().add(
+alongX ? offsetH : 0,
+offsetY,
+alongX ? 0 : offsetH
+);
+blocks.get(i).teleport(loc);
+labels.get(i).teleport(loc.clone().add(0, 0.42, 0));
+}
+int step = (int) Math.floor(eased * count * 2);
+if (step != lastStep) {
+lastStep = step;
+world.playSound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.35f);
+world.spawnParticle(Particle.END_ROD, center.clone().add(0, -radius, 0), 3, 0.1, 0.1, 0.1, 0.01);
+}
+tick++;
+} else if (tick == totalTicks + 1) {
+world.playSound(center, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+Firework fw = (Firework) world.spawnEntity(center.clone().add(0, -0.5, 0), EntityType.FIREWORK_ROCKET);
+FireworkMeta fm = fw.getFireworkMeta();
+fm.addEffect(FireworkEffect.builder().withColor(Color.ORANGE, Color.YELLOW).with(FireworkEffect.Type.BALL).build());
+fm.setPower(0);
+fw.setFireworkMeta(fm);
+if (!winner.command().isEmpty()) {
+Bukkit.dispatchCommand(Bukkit.getConsoleSender(), winner.command().replace("%player%", player.getName()));
+}
+Bukkit.broadcast(Component.empty());
+Bukkit.broadcast(mm.deserialize("  ▎ Игрок " + player.getName() + " открыл Донат-Кейс"));
+Bukkit.broadcast(mm.deserialize("  ▎ И выиграл привилегию: " + winner.name()));
+Bukkit.broadcast(Component.empty());
+tick++;
+} else if (tick >= totalTicks + 50) {
+blocks.forEach(Entity::remove);
+labels.forEach(Entity::remove);
+isSpinning = false;
+cancel();
+} else {
+tick++;
+}
+}
+}.runTaskTimer(this, 0L, 1L);
+}
 }
