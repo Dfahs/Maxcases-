@@ -65,7 +65,7 @@ public class DonateCases extends JavaPlugin implements Listener {
             if (!(sender instanceof Player p)) return true;
             Block b = p.getTargetBlockExact(5);
             if (b == null) {
-                p.sendMessage(mm.deserialize("<red>Посмотрите на сундук кейса!"));
+                p.sendMessage(mm.deserialize("<red>Посмотрите на шалкер кейса!"));
                 return true;
             }
             getConfig().set("block.world", b.getWorld().getUID().toString());
@@ -202,76 +202,71 @@ public class DonateCases extends JavaPlugin implements Listener {
         isSpinning = true;
 
         World world = Bukkit.getWorld(UUID.fromString(getConfig().getString("block.world")));
-        Location center = new Location(world,
+        // Центр вращения — ровно сам стоящий на полу блок кейса!
+        Location caseCenter = new Location(world,
                 getConfig().getInt("block.x") + 0.5,
-                getConfig().getInt("block.y") + 2.3,
+                getConfig().getInt("block.y") + 0.5,
                 getConfig().getInt("block.z") + 0.5);
 
         Prize winner = pickWinner(allPrizes);
         String winnerBaseId = winner.id().replace("_30d", "");
 
-        List<Prize> orbitPrizes = new ArrayList<>();
+        // По 1 уникальному шалкеру на каждую привилегию в случайном порядке
+        List<Prize> wheelPrizes = new ArrayList<>();
         for (Prize p : allPrizes) {
             if (p.id().endsWith("_30d")) continue;
             if (p.id().equals(winnerBaseId)) {
-                orbitPrizes.add(winner);
+                wheelPrizes.add(winner);
             } else {
-                orbitPrizes.add(p);
+                wheelPrizes.add(p);
             }
         }
-        Collections.shuffle(orbitPrizes, ThreadLocalRandom.current());
+        Collections.shuffle(wheelPrizes, ThreadLocalRandom.current());
 
-        // Главный центральный шалкер в середине
-        BlockDisplay centerShulker = (BlockDisplay) world.spawnEntity(center, EntityType.BLOCK_DISPLAY);
-        centerShulker.setBlock(Material.SHULKER_BOX.createBlockData());
-        centerShulker.setTransformation(new Transformation(
-                new Vector3f(-0.35f, -0.35f, -0.35f),
-                new AxisAngle4f(0, 0, 1, 0),
-                new Vector3f(0.7f, 0.7f, 0.7f),
-                new AxisAngle4f(0, 0, 1, 0)
-        ));
+        int winnerIndex = wheelPrizes.indexOf(winner);
+        if (winnerIndex < 0) {
+            wheelPrizes.add(winner);
+            winnerIndex = wheelPrizes.size() - 1;
+        }
 
-        TextDisplay centerLabel = (TextDisplay) world.spawnEntity(center.clone().add(0, 0.65, 0), EntityType.TEXT_DISPLAY);
-        centerLabel.text(mm.deserialize("<gold><bold>✦ ДОНАТ-КЕЙС ✦"));
-        centerLabel.setBillboard(Display.Billboard.CENTER);
-        centerLabel.setBackgroundColor(Color.fromARGB(170, 0, 0, 0));
-
-        // Орбита из маленьких цветных шалкеров вокруг центрального
-        int count = orbitPrizes.size();
-        List<BlockDisplay> orbitBlocks = new ArrayList<>();
-        List<TextDisplay> orbitLabels = new ArrayList<>();
+        int count = wheelPrizes.size();
+        List<BlockDisplay> blocks = new ArrayList<>();
+        List<TextDisplay> labels = new ArrayList<>();
 
         for (int i = 0; i < count; i++) {
-            Prize p = orbitPrizes.get(i);
-            BlockDisplay bd = (BlockDisplay) world.spawnEntity(center, EntityType.BLOCK_DISPLAY);
+            Prize p = wheelPrizes.get(i);
+            BlockDisplay bd = (BlockDisplay) world.spawnEntity(caseCenter, EntityType.BLOCK_DISPLAY);
             bd.setBlock(p.blockMat().createBlockData());
             bd.setTransformation(new Transformation(
-                    new Vector3f(-0.20f, -0.20f, -0.20f),
+                    new Vector3f(-0.225f, -0.225f, -0.225f),
                     new AxisAngle4f(0, 0, 1, 0),
-                    new Vector3f(0.40f, 0.40f, 0.40f),
+                    new Vector3f(0.45f, 0.45f, 0.45f),
                     new AxisAngle4f(0, 0, 1, 0)
             ));
-            orbitBlocks.add(bd);
+            blocks.add(bd);
 
-            TextDisplay td = (TextDisplay) world.spawnEntity(center, EntityType.TEXT_DISPLAY);
+            TextDisplay td = (TextDisplay) world.spawnEntity(caseCenter, EntityType.TEXT_DISPLAY);
             td.text(mm.deserialize("<bold>" + p.name()));
             td.setBillboard(Display.Billboard.CENTER);
-            td.setBackgroundColor(Color.fromARGB(150, 0, 0, 0));
+            td.setBackgroundColor(Color.fromARGB(160, 0, 0, 0));
             td.setTransformation(new Transformation(
                     new Vector3f(0f, 0f, 0f),
                     new AxisAngle4f(0, 0, 1, 0),
-                    new Vector3f(0.70f, 0.70f, 0.70f),
+                    new Vector3f(0.75f, 0.75f, 0.75f),
                     new AxisAngle4f(0, 0, 1, 0)
             ));
-            orbitLabels.add(td);
+            labels.add(td);
         }
 
         float yaw = player.getLocation().getYaw();
         boolean alongX = Math.abs(Math.sin(Math.toRadians(yaw))) < 0.7;
-        double maxRadius = 1.75;
+        double radius = 1.45;
 
         int totalTicks = 180;
         double stepAngle = (Math.PI * 2.0) / count;
+        // Останавливаем выигравший шалкер ровно над стоящим на полу кейсом (+PI/2)
+        double endAngle = Math.PI / 2.0 - (winnerIndex * stepAngle);
+        double startAngle = endAngle - (Math.PI * 4.0);
 
         new BukkitRunnable() {
             int tick = 0;
@@ -282,47 +277,32 @@ public class DonateCases extends JavaPlugin implements Listener {
                 if (tick <= totalTicks) {
                     double progress = (double) tick / totalTicks;
                     double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
-                    double baseAngle = eased * Math.PI * 4.5;
-
-                    // Плавное сужение орбиты в самом конце прокрутки
-                    double radius = progress > 0.85
-                            ? maxRadius * (1.0 - ((progress - 0.85) / 0.15))
-                            : maxRadius;
+                    double baseAngle = startAngle + (endAngle - startAngle) * eased;
 
                     for (int i = 0; i < count; i++) {
                         double angle = baseAngle + (i * stepAngle);
                         double offsetH = Math.cos(angle) * radius;
                         double offsetY = Math.sin(angle) * radius;
 
-                        Location loc = center.clone().add(
+                        Location loc = caseCenter.clone().add(
                                 alongX ? offsetH : 0,
                                 offsetY,
                                 alongX ? 0 : offsetH
                         );
-                        orbitBlocks.get(i).teleport(loc);
-                        orbitLabels.get(i).teleport(loc.clone().add(0, 0.38, 0));
+                        blocks.get(i).teleport(loc);
+                        labels.get(i).teleport(loc.clone().add(0, 0.42, 0));
                     }
 
-                    // Центральный шалкер меняет цвет в такт вращению
-                    int step = (int) Math.floor(eased * count * 3);
+                    int step = (int) Math.floor(eased * count * 2);
                     if (step != lastStep) {
                         lastStep = step;
-                        Prize current = orbitPrizes.get(step % count);
-                        centerShulker.setBlock(current.blockMat().createBlockData());
-                        world.playSound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.35f);
-                        world.spawnParticle(Particle.END_ROD, center, 2, 0.3, 0.3, 0.3, 0.01);
+                        world.playSound(caseCenter, Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.35f);
+                        world.spawnParticle(Particle.END_ROD, caseCenter.clone().add(0, radius, 0), 3, 0.1, 0.1, 0.1, 0.01);
                     }
                     tick++;
                 } else if (tick == totalTicks + 1) {
-                    // Убираем боковые шалкеры и превращаем центральный в приз победителя
-                    orbitBlocks.forEach(Entity::remove);
-                    orbitLabels.forEach(Entity::remove);
-
-                    centerShulker.setBlock(winner.blockMat().createBlockData());
-                    centerLabel.text(mm.deserialize("<gold>★ <bold>" + winner.name() + " <gold>★"));
-
-                    world.playSound(center, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-                    Firework fw = (Firework) world.spawnEntity(center.clone().add(0, 0.4, 0), EntityType.FIREWORK_ROCKET);
+                    world.playSound(caseCenter, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+                    Firework fw = (Firework) world.spawnEntity(caseCenter.clone().add(0, radius + 0.3, 0), EntityType.FIREWORK_ROCKET);
                     FireworkMeta fm = fw.getFireworkMeta();
                     fm.addEffect(FireworkEffect.builder().withColor(Color.ORANGE, Color.YELLOW).with(FireworkEffect.Type.BALL).build());
                     fm.setPower(0);
@@ -336,9 +316,9 @@ public class DonateCases extends JavaPlugin implements Listener {
                     Bukkit.broadcast(mm.deserialize("  <gold>▎ <white>И выиграл привилегию: <bold>" + winner.name()));
                     Bukkit.broadcast(Component.empty());
                     tick++;
-                } else if (tick >= totalTicks + 55) {
-                    centerShulker.remove();
-                    centerLabel.remove();
+                } else if (tick >= totalTicks + 50) {
+                    blocks.forEach(Entity::remove);
+                    labels.forEach(Entity::remove);
                     isSpinning = false;
                     cancel();
                 } else {
@@ -348,4 +328,3 @@ public class DonateCases extends JavaPlugin implements Listener {
         }.runTaskTimer(this, 0L, 1L);
     }
 }
-
